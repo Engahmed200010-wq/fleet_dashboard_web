@@ -1,0 +1,251 @@
+
+{% extends "layout.html" %}
+
+{% block content %}
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css">
+
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+
+<h2>Fleet Monitoring Dashboard</h2>
+
+<div style="display:flex;gap:15px;margin-bottom:25px">
+
+<a href="/area-fleet-management">
+<button class="btn btn-blue">Fleet Management</button>
+</a>
+
+<a href="/statistics">
+<button class="btn btn-purple">Statistics</button>
+</a>
+
+<a href="/reports">
+<button class="btn btn-dark">Reports</button>
+</a>
+
+<a href="/add-violation">
+<button class="btn btn-green">Issue Violation</button>
+</a>
+
+</div>
+
+
+
+
+<form method="get" style="margin-bottom:25px">
+
+Search Plate
+
+<input type="text" name="plate" value="{{request.args.get('plate','')}}" 
+placeholder="Enter digits of plate"
+style="padding:6px;margin-right:10px">
+
+
+Days
+
+<select name="days">
+
+<option value="1" {% if days==1 %}selected{% endif %}>1</option>
+<option value="7" {% if days==7 %}selected{% endif %}>7</option>
+<option value="30" {% if days==30 %}selected{% endif %}>30</option>
+
+</select>
+
+
+{% if role == "Admin" %}
+
+Region
+
+<select name="region">
+
+<option value="ALL" {% if region_filter=="ALL" %}selected{% endif %}>ALL</option>
+<option value="AG" {% if region_filter=="AG" %}selected{% endif %}>AG</option>
+<option value="SALAM" {% if region_filter=="SALAM" %}selected{% endif %}>SALAM</option>
+
+</select>
+
+{% endif %}
+
+
+
+Contractor
+
+<select name="contractor">
+
+<option value="All">All</option>
+
+{% for c in contractors_list %}
+
+<option value="{{c}}" {% if contractor_filter==c %}selected{% endif %}>{{c}}</option>
+
+{% endfor %}
+
+</select>
+
+
+<button type="submit" style="padding:6px 15px">Filter</button>
+
+</form>
+
+
+
+<div style="display:flex;gap:20px;margin-bottom:25px">
+
+<div style="background:white;padding:20px;border-radius:10px;flex:1;box-shadow:0 4px 10px rgba(0,0,0,0.08);">
+
+<div>Total Violations</div>
+
+<h2>{{total}}</h2>
+
+</div>
+
+
+<div style="background:white;padding:20px;border-radius:10px;flex:1;box-shadow:0 4px 10px rgba(0,0,0,0.08);">
+
+<div>Critical ≥100</div>
+
+<h2 style="color:red">{{critical}}</h2>
+
+</div>
+
+</div>
+
+
+
+
+<table id="dashboardTable" class="display">
+
+<thead>
+
+<tr>
+
+<th>Unit</th>
+<th>Plate</th>
+<th>Date</th>
+<th>Speed</th>
+<th>Location</th>
+<th>Contractor</th>
+<th>Action</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+
+{% for r in records %}
+
+<tr>
+
+<td>{{r.Unit}}</td>
+
+<td>{{r.Plate}}</td>
+
+<td>{{r.Date}}</td>
+
+<td>{{r.Speed}}</td>
+
+<td>
+
+{% if r.Location != "-" %}
+
+<a href="{{r.Location}}" target="_blank">Route</a>
+
+{% else %}
+
+-
+
+{% endif %}
+
+</td>
+
+<td>{{r.Contractor}}</td>
+
+<td>
+
+<a href="/add-violation?plate={{r.Plate}}&unit={{r.Unit}}&speed={{r.Speed}}&date={{r.Date}}"
+
+style="background:#d32f2f;color:white;padding:5px 10px;border-radius:6px;text-decoration:none;font-size:12px;">
+
+Issue Memo
+
+</a>
+
+</td>
+
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+
+
+<script>
+
+$(document).ready(function(){
+
+$('#dashboardTable').DataTable({
+
+pageLength:20,
+
+lengthMenu:[10,20,50,100],
+
+order:[[2,"desc"]],
+
+dom:'Bfrtip',
+
+buttons:[
+
+{
+
+extend:'excelHtml5',
+
+text:'Export Excel',
+
+title:'Fleet Violations',
+
+exportOptions:{
+
+columns:[0,1,2,3,5],
+
+modifier:{
+
+search:'applied',
+
+order:'applied'
+
+}
+
+}
+
+}
+
+],
+
+language:{
+
+search:"Search:",
+
+lengthMenu:"Show _MENU_ violations",
+
+info:"Showing _START_ to _END_ of _TOTAL_ violations"
+
+}
+
+})
+
+})
+
+</script>
+
+
+{% endblock %}

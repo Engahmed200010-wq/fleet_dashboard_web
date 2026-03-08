@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+body{font-family:Arial;background:#fff;margin:0;padding:0;}
+.page{width:95%;margin:0 auto;padding:20px 25px;}
+h1{text-align:center;margin:25px 0 20px;font-size:28px;font-weight:bold;}
+.header-table{width:100%;border-collapse:collapse;margin-bottom:20px;font-size:14px;}
+.header-table td{vertical-align:top;padding:5px;}
+.right-text{text-align:right;line-height:1.4;}
+.left-text{line-height:1.4;}
+table.report{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px;}
+table.report td{border:1px solid #000;padding:8px;}
+.label{background:#eee;font-weight:bold;width:160px;}
+.footer-sign{margin-top:50px;display:flex;justify-content:space-between;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+<table class="header-table">
+<tr>
+<td class="left-text">
+<b>KHALDA Petroleum Company</b><br>
+Field General Dept.<br>
+{{ areaEn }} Fields<br>
+HSE Division
+</td>
+
+<td class="right-text">
+شركة خالدة للبترول<br>
+الإدارة العامة للحقول<br>
+{{ areaAr }}<br>
+قطاع السلامة والصحة المهنية
+</td>
+</tr>
+</table>
+
+<h1>Violation</h1>
+
+<table class="header-table">
+<tr>
+<td>
+<b>To:</b><br>
+Deputy & Operations Gen. Mgrs.<br>
+Deputy & HSE Gen. Mgrs.
+</td>
+<td>
+<b>Date:</b><br>
+{{ data.dateStr }}
+</td>
+</tr>
+<tr>
+<td>
+<b>From:</b><br>
+{{ areaEn }} Deputy & Fields Gen. Mgrs.<br>
+Deputy & HSE Asst. Gen. Mgrs.
+</td>
+<td></td>
+</tr>
+</table>
+
+<table class="report">
+<tr>
+<td class="label">Driver's Name</td><td>{{ data.driverName }}</td>
+<td class="label">Contractor Type</td><td>{{ data.contractorType }}</td>
+</tr>
+
+<tr>
+<td class="label">Contractor Company</td><td>{{ data.company }}</td>
+<td class="label">Unit No.</td><td>{{ data.unitNo }}</td>
+</tr>
+
+<tr>
+<td class="label">Plate No.</td><td>{{ data.plateNo }}</td>
+<td class="label">Payroll / License</td>
+<td>
+{% if data.contractorType == "Embedded" %}
+{{ data.payroll }}
+{% else %}
+{{ data.licenseNumber }}
+{% endif %}
+</td>
+</tr>
+
+<tr>
+<td class="label">Violation Type</td><td>{{ data.violation }}</td>
+<td class="label">Frequency</td><td>{{ data.frequency }}</td>
+</tr>
+
+<tr>
+<td class="label">Fine</td><td>{{ data.fine }}</td>
+<td class="label">Comments</td><td>{{ data.comments }}</td>
+</tr>
+
+<tr>
+<td class="label">Financial Code</td><td>{{ data.financialCode }}</td>
+<td></td><td></td>
+</tr>
+</table>
+
+<div class="footer-sign">
+<div>{{ sig1 }}</div>
+<div>{{ sig2 }}</div>
+</div>
+
+</div>
+
+<script>
+window.onload=function(){ setTimeout(()=>window.print(),500); };
+</script>
+
+</body>
+</html>

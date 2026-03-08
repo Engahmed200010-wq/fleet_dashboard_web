@@ -1,0 +1,382 @@
+{% extends "layout.html" %}
+{% block content %}
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Add Violation</title>
+<style>
+body{font-family:Segoe UI;background:#f3f6fb;padding:30px;}
+.container{background:white;padding:25px;border-radius:10px;max-width:900px;margin:auto;box-shadow:0 4px 12px rgba(0,0,0,0.08);}
+h2{margin-bottom:20px;}
+.row{display:flex;gap:20px;margin-bottom:15px;}
+.col{flex:1;}
+label{font-weight:600;font-size:14px;}
+input,select,textarea{width:100%;padding:8px;margin-top:5px;border:1px solid #ccc;border-radius:6px;}
+button{padding:10px 20px;border:none;border-radius:6px;background:#0d1b2a;color:white;cursor:pointer;}
+button:hover{opacity:0.9;}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Violation Entry Form</h2>
+
+<div class="row">
+<div class="col">
+<label>Area</label>
+<select id="area">
+{% for a in areas %}
+<option value="{{ a.code }}"
+        data-en="{{ a.en }}"
+        data-ar="{{ a.ar }}"
+        data-code="{{ a.code }}">
+    {{ a.en }}
+</option>
+{% endfor %}
+</select>
+</div>
+
+<div class="col">
+<label>Date</label>
+<input type="text" id="dateStr" readonly>
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<label>Driver Name</label>
+<input type="text" id="driverName">
+</div>
+
+<div class="col">
+<label>Contractor Type</label>
+<select id="contractorType">
+<option value="Not Embedded">Not Embedded</option>
+<option value="Embedded">Embedded</option>
+</select>
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<label>Contractor Company</label>
+<select id="company">
+{% for name, code in contractors.items() %}
+<option value="{{ name }}" data-code="{{ code }}">
+{{ name }}
+</option>
+{% endfor %}
+</select>
+</div>
+
+<div class="col">
+<label>Financial Code</label>
+<input type="text" id="financialCode" readonly>
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<label>License Number</label>
+<input type="text" id="licenseNumber">
+</div>
+
+<div class="col">
+<label>Payroll</label>
+<input type="text" id="payroll">
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<label>Unit No</label>
+<input type="text" id="unitNo" value="{{ auto_unit }}">
+</div>
+
+<div class="col">
+<label>Plate No</label>
+<input type="text" id="plateNo" value="{{ auto_plate }}">
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<label>Violation</label>
+<select id="violation">
+{% for v in violations %}
+<option value="{{ v }}">{{ v }}</option>
+{% endfor %}
+</select>
+</div>
+
+<div class="col">
+<label>Frequency</label>
+<select id="frequency">
+<option>First Time</option>
+<option>Second Time</option>
+<option>Third Time</option>
+</select>
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<label>Fine</label>
+<input type="text" id="fine">
+</div>
+</div>
+
+<div class="row">
+<div class="col">
+<label>Comments</label>
+<textarea id="comments">{{ auto_comment }}</textarea>
+</div>
+</div>
+
+<br>
+<button id="previewBtn" onclick="previewFine()">Preview Fine</button>
+<button id="submitBtn" onclick="submitForm()">Submit</button>
+<button id="printBtn" onclick="openPrint()" disabled>Print</button>
+<div id="progressBar" style="width:100%;background:#ddd;height:6px;margin-top:15px;display:none;">
+  <div id="progressFill" style="height:6px;width:0%;background:#0d1b2a;"></div>
+</div>
+
+
+
+</div>
+
+<script>
+document.getElementById("dateStr").value = new Date().toLocaleString();
+let violationSaved = false;
+// Auto financial code
+document.getElementById("company").addEventListener("change", function(){
+    const selected = this.options[this.selectedIndex];
+    const code = selected.getAttribute("data-code") || "";
+    document.getElementById("financialCode").value = code;
+});
+
+function animateProgress(){
+    const bar = document.getElementById("progressBar");
+    const fill = document.getElementById("progressFill");
+
+    bar.style.display = "block";
+    fill.style.width = "0%";
+
+    let width = 0;
+    const interval = setInterval(()=>{
+        if(width >= 90){
+            clearInterval(interval);
+        } else {
+            width += 10;
+            fill.style.width = width + "%";
+        }
+    }, 100);
+
+    return interval;
+}
+
+function stopProgress(interval){
+    clearInterval(interval);
+    document.getElementById("progressFill").style.width = "100%";
+    setTimeout(()=>{
+        document.getElementById("progressBar").style.display = "none";
+    }, 400);
+}
+
+
+function collectData(){
+    return {
+        driverName: document.getElementById("driverName").value.trim(),
+        contractorType: document.getElementById("contractorType").value,
+        company: document.getElementById("company").value,
+        financialCode: document.getElementById("financialCode").value,
+        licenseNumber: document.getElementById("licenseNumber").value.trim(),
+        payroll: document.getElementById("payroll").value.trim(),
+        unitNo: document.getElementById("unitNo").value,
+        plateNo: document.getElementById("plateNo").value.trim(),
+        violation: document.getElementById("violation").value,
+        frequency: document.getElementById("frequency").value,
+        comments: document.getElementById("comments").value
+    };
+}
+
+function validateRequired(){
+
+    const area = document.getElementById("area").value;
+    const company = document.getElementById("company").value;
+    const driver = document.getElementById("driverName").value.trim();
+    const plate = document.getElementById("plateNo").value.trim();
+    const violation = document.getElementById("violation").value;
+
+    if(!area || !company || !driver || !plate || !violation){
+        alert("Please fill all required fields:\nArea, Contractor, Driver Name, Plate No, Violation");
+        return false;
+    }
+
+    return true;
+}
+
+function validateID(){
+
+    const type = document.getElementById("contractorType").value;
+    const id = document.getElementById("licenseNumber").value.trim();
+
+    if(type === "Not Embedded"){
+        if(!/^\d{14}$/.test(id)){
+            alert("National ID must be exactly 14 digits");
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function showProgress(btn){
+    btn.disabled = true;
+    btn.innerHTML = "Processing...";
+}
+
+function hideProgress(btn, text){
+    btn.disabled = false;
+    btn.innerHTML = text;
+}
+
+function previewFine(){
+
+    if(!validateRequired()) return;
+    if(!validateID()) return;
+
+    const btn = document.getElementById("previewBtn");
+    showProgress(btn);
+
+    fetch("/preview-fine", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(collectData())
+    })
+    .then(res=>res.json())
+    .then(r=>{
+        hideProgress(btn, "Preview Fine");
+
+        if(r.ok){
+            document.getElementById("fine").value = r.fine;
+        }
+        else if(r.wrongFrequency){
+            alert(
+                "Wrong Frequency\n\n" +
+                "Correct: " + r.expectedFrequency +
+                "\nPrevious: " + r.previousCount
+            );
+            document.getElementById("fine").value = r.correctFine;
+        }
+        else{
+            alert(r.error);
+        }
+    });
+}
+
+function submitForm(){
+
+    if(!validateRequired()) return;
+    if(!validateID()) return;
+
+    const btn = document.getElementById("submitBtn");
+    showProgress(btn);
+
+    fetch("/save-violation", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(collectData())
+    })
+    .then(res=>res.json())
+    .then(r=>{
+
+        hideProgress(btn, "Submit");
+
+        if(r.ok){
+
+            alert("Saved successfully");
+            document.getElementById("fine").value = r.fine;
+
+            violationSaved = true;
+            document.getElementById("printBtn").disabled = false;
+
+        }
+
+        else if(r.wrongFrequency){
+
+            alert(
+                "Wrong Frequency\n\n" +
+                "Correct: " + r.expectedFrequency +
+                "\nPrevious: " + r.previousCount
+            );
+
+            document.getElementById("fine").value = r.correctFine;
+
+        }
+
+        else{
+
+            alert(r.error);
+
+        }
+
+    });
+
+}
+
+
+
+// Print function
+function openPrint(){
+
+    if(!violationSaved){
+        alert("You must submit the violation before printing.");
+        return;
+    }
+
+    const areaSelect = document.getElementById("area");
+    const selected = areaSelect.options[areaSelect.selectedIndex];
+
+    const params = new URLSearchParams({
+        driverName: document.getElementById("driverName").value,
+        contractorType: document.getElementById("contractorType").value,
+        company: document.getElementById("company").value,
+        payroll: document.getElementById("payroll").value,
+        licenseNumber: document.getElementById("licenseNumber").value,
+        unitNo: document.getElementById("unitNo").value,
+        plateNo: document.getElementById("plateNo").value,
+        violation: document.getElementById("violation").value,
+        frequency: document.getElementById("frequency").value,
+        fine: document.getElementById("fine").value,
+        comments: document.getElementById("comments").value,
+        financialCode: document.getElementById("financialCode").value,
+        dateStr: document.getElementById("dateStr").value,
+        areaEn: selected.getAttribute("data-en"),
+        areaAr: selected.getAttribute("data-ar"),
+        areaCode: selected.getAttribute("data-code")
+    });
+
+    window.open("/print-violation?" + params.toString(), "_blank");
+}
+
+
+window.onload = function(){
+
+    const violationSelect = document.getElementById("violation");
+
+    for(let i=0;i<violationSelect.options.length;i++){
+        if(violationSelect.options[i].value === "Exceed posted speed limit"){
+            violationSelect.selectedIndex = i;
+            break;
+        }
+    }
+
+}
+
+</script>
+
+</body>
+</html>
+{% endblock %}

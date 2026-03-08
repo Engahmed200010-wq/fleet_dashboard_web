@@ -1,0 +1,8 @@
+flask
+gspread
+oauth2client
+gunicorn
+pandas
+openpyx1
+reportlab
+matplotlib

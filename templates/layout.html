@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Fleet Safety System</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+</head>
+
+<body>
+
+<!-- Loader -->
+<div id="loader-wrapper">
+<img src="/static/images/site_logo.png" class="loader-logo">
+</div>
+
+<div class="sidebar">
+
+<img src="/static/images/site_logo.png">
+
+<a href="/">Dashboard</a>
+<a href="/area-fleet-management">Fleet Management</a>
+<a href="/statistics">Statistics</a>
+<a href="/reports">Reports</a>
+<a href="/add-violation">Issue Violation</a>
+<a href="/logout">Logout</a>
+
+</div>
+
+<div class="main">
+
+{% block content %}
+
+{% endblock %}
+
+</div>
+
+<script>
+
+window.addEventListener("load",function(){
+
+document.getElementById("loader-wrapper").style.display="none"
+
+})
+
+</script>
+
+</body>
+
+</html>

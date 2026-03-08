@@ -1,0 +1,157 @@
+{% extends "layout.html" %}
+{% block content %}
+<html>
+
+<head>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<style>
+
+body{
+font-family:Segoe UI;
+background:#f3f6fb;
+padding:30px;
+}
+
+.panel{
+background:white;
+padding:20px;
+border-radius:10px;
+margin-bottom:25px;
+box-shadow:0 4px 10px rgba(0,0,0,0.08);
+}
+
+#preview{
+background:white;
+padding:20px;
+border-radius:10px;
+box-shadow:0 4px 10px rgba(0,0,0,0.08);
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>Fleet Reports</h2>
+
+<div class="panel">
+
+Period
+
+<select id="period">
+
+<option value="daily">Daily</option>
+<option value="weekly">Weekly</option>
+<option value="monthly">Monthly</option>
+<option value="quarter">Quarter</option>
+<option value="half">Half Year</option>
+<option value="year">Year</option>
+
+</select>
+
+
+Mode
+
+<select id="mode">
+
+<option value="summary">Summary</option>
+<option value="detailed">Detailed</option>
+
+</select>
+
+
+Contractor
+
+<select id="contractor">
+
+<option value="All">All</option>
+
+{% for c in contractors_list %}
+
+<option value="{{c}}">{{c}}</option>
+
+{% endfor %}
+
+</select>
+
+
+<br><br>
+
+<button id="previewBtn">Preview</button>
+
+<button id="downloadBtn">Download Report</button>
+
+</div>
+
+
+<div id="preview">
+
+Report preview will appear here
+
+</div>
+
+
+<script>
+
+let reportHTML=""
+
+$("#previewBtn").click(function(){
+
+$.ajax({
+
+url:"/generate-report",
+method:"POST",
+contentType:"application/json",
+
+data:JSON.stringify({
+
+period:$("#period").val(),
+mode:$("#mode").val(),
+contractor:$("#contractor").val()
+
+}),
+
+success:function(res){
+
+reportHTML=res.html
+
+$("#preview").html(res.html)
+
+}
+
+})
+
+})
+
+
+$("#downloadBtn").click(function(){
+
+if(!reportHTML){
+
+alert("Please preview report first")
+
+return
+
+}
+
+const blob = new Blob([reportHTML], { type: "text/html" })
+
+const url = URL.createObjectURL(blob)
+
+const a = document.createElement("a")
+
+a.href = url
+a.download = "fleet_report.html"
+
+a.click()
+
+})
+
+</script>
+
+</body>
+</html>
+{% endblock %}

@@ -1,0 +1,433 @@
+{% extends "layout.html" %}
+{% block content %}
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Area Fleet Management</title>
+
+<div style="margin-bottom:20px">
+
+<a href="/add-vehicle">
+
+<button class="btn btn-blue">
+
+Add Vehicle
+
+</button>
+
+</a>
+
+</div>
+
+<style>
+
+
+
+body{
+font-family:Segoe UI;
+background:#f3f6fb;
+padding:30px;
+}
+
+table{
+width:100%;
+background:white;
+border-collapse:collapse;
+}
+
+th,td{
+padding:8px;
+border:1px solid #ddd;
+}
+
+button{
+padding:5px 10px;
+border:none;
+border-radius:4px;
+cursor:pointer;
+}
+
+.edit{background:#1565c0;color:white}
+.delete{background:#c62828;color:white}
+.view{background:#2e7d32;color:white}
+
+#violationsModal{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.5);
+}
+
+#modalContent{
+background:white;
+width:70%;
+margin:80px auto;
+padding:20px;
+border-radius:10px;
+}
+
+</style>
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css">
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+
+<script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+
+<script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+
+<script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+
+
+</head>
+
+<body>
+
+<h2>Area Fleet Management</h2>
+
+<select id="area" {% if role != 'Admin' %}disabled{% endif %}>
+
+<option value="AG" {% if area == 'AG' %}selected{% endif %}>AG</option>
+
+<option value="SALAM" {% if area == 'SALAM' %}selected{% endif %}>SALAM</option>
+
+</select>
+
+<br><br>
+
+<table id="fleetTable" class="display">
+
+<thead>
+<tr>
+
+<th>Unit</th>
+<th>Username</th>
+<th>Password</th>
+<th>Plate</th>
+<th>Contractor</th>
+<th>Save</th>
+<th>Delete</th>
+<th>Violations</th>
+
+</tr>
+</thead>
+
+<tbody></tbody>
+
+</table>
+
+
+<div id="violationsModal">
+
+<div id="modalContent" style="position:relative;">
+<span id="closeModalBtn"
+style="
+position:absolute;
+top:10px;
+right:15px;
+font-size:22px;
+font-weight:bold;
+cursor:pointer;
+">
+✕
+</span>
+
+
+<h3>Vehicle Violations</h3>
+
+<table id="violationsTable" class="display">
+
+<thead>
+
+<tr>
+<th>Date</th>
+<th>Speed</th>
+<th>Location</th>
+<th>Contractor</th>
+</tr>
+
+</thead>
+
+<tbody></tbody>
+
+</table>
+
+<br>
+
+<button onclick="closeModal()">Close</button>
+
+</div>
+
+</div>
+
+
+<script>
+
+let table
+let violationsTable
+let violationPlates = []
+
+function initTable(){
+
+table = $('#fleetTable').DataTable({
+
+pageLength:20,
+
+lengthMenu:[10,20,50,100],
+
+dom: 'Bfrtip',
+
+buttons: [
+
+{
+extend:'excelHtml5',
+text:'Export Excel',
+title:'Fleet Violations'
+},
+
+
+{
+extend:'print',
+text:'Print'
+}
+
+],
+
+language:{
+search:"Search:",
+lengthMenu:"Show _MENU_ vehicles",
+info:"Showing _START_ to _END_ of _TOTAL_ vehicles"
+}
+
+})
+
+
+}
+
+function initViolationsTable(){
+
+violationsTable = $('#violationsTable').DataTable()
+
+}
+
+function loadViolationPlates(){
+
+fetch("/get-plates-with-violations")
+.then(res=>res.json())
+.then(r=>{
+
+violationPlates = r.plates
+
+})
+
+}
+
+function loadFleet(){
+
+const area = document.getElementById("area").value;
+
+fetch("/get-fleet",{
+
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({area:area})
+
+})
+.then(res=>res.json())
+.then(r=>{
+
+table.clear()
+
+r.data.forEach(v=>{
+
+let viewBtn = ""
+
+if(violationPlates.includes(v.plate)){
+viewBtn = `<button class="view" onclick="viewViolations('${v.plate}')">View</button>`
+}
+
+table.row.add([
+
+`<span contenteditable>${v.unit}</span>`,
+
+`<span contenteditable>${v.username}</span>`,
+
+`<span contenteditable>${v.password}</span>`,
+
+`<span contenteditable>${v.plate}</span>`,
+
+`<span contenteditable>${v.contractor}</span>`,
+
+`<button class="edit" onclick="updateVehicle(this,${v.row})">Save</button>`,
+
+`<button class="delete" onclick="deleteVehicle(${v.row})">Delete</button>`,
+
+viewBtn
+
+])
+
+})
+
+table.draw()
+
+})
+
+}
+
+function updateVehicle(btn,row){
+
+const tr = btn.parentElement.parentElement
+
+const data = {
+
+area:document.getElementById("area").value,
+row:row,
+
+unit:tr.children[0].innerText,
+username:tr.children[1].innerText,
+password:tr.children[2].innerText,
+plate:tr.children[3].innerText,
+contractor:tr.children[4].innerText
+
+}
+
+fetch("/update-vehicle",{
+
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(data)
+
+})
+.then(res=>res.json())
+.then(r=>{
+
+if(r.ok){
+
+alert("Updated")
+
+}else{
+
+alert(r.error)
+
+}
+
+})
+
+}
+
+function deleteVehicle(row){
+
+if(!confirm("Delete this vehicle?")) return
+
+fetch("/delete-vehicle",{
+
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+
+row:row,
+area:document.getElementById("area").value
+
+})
+
+})
+.then(res=>res.json())
+.then(r=>{
+
+if(r.ok){
+
+alert("Deleted")
+loadFleet()
+
+}
+
+})
+
+}
+
+function viewViolations(plate){
+
+fetch("/get-violations-by-plate",{
+
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({plate:plate})
+
+})
+.then(res=>res.json())
+.then(r=>{
+
+violationsTable.clear()
+
+r.data.forEach(v=>{
+
+violationsTable.row.add([
+
+v.date,
+v.speed,
+`<a href="${v.location}" target="_blank">Route</a>`,
+v.contractor
+
+])
+
+})
+
+violationsTable.draw()
+
+document.getElementById("violationsModal").style.display="block"
+
+})
+
+}
+
+function closeModal(){
+
+document.getElementById("violationsModal").style.display="none"
+
+}
+
+$(document).ready(function(){
+
+initTable()
+initViolationsTable()
+
+loadViolationPlates()
+
+setTimeout(loadFleet,500)
+
+document.getElementById("closeModalBtn").onclick = function(){
+closeModal()
+}
+})
+
+document.getElementById("area").addEventListener("change",loadFleet)
+
+window.onclick = function(event){
+
+const modal = document.getElementById("violationsModal")
+
+if(event.target === modal){
+closeModal()
+}
+
+}
+
+</script>
+
+</body>
+</html>
+{% endblock %}
